@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>reCAPTCHA Cooking Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f9f9f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .recaptcha-container {
+            background: white;
+            border: 1px solid #d3d3d3;
+            border-radius: 3px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            max-width: 1070px;
+            width: 100%;
+        }
+        
+        .recaptcha-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #d3d3d3;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #4285f4;
+        }
+        
+        .checkbox {
+            width: 28px;
+            height: 28px;
+            border: 2px solid white;
+            border-radius: 2px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .checkbox.checked {
+            background: #34a853;
+            border-color: #34a853;
+            color: white;
+        }
+        
+        .recaptcha-text {
+            font-size: 14px;
+            color: white;
+            font-weight: 500;
+        }
+        
+        .recaptcha-body {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .challenge-column {
+            flex: 2;
+        }
+        
+        .recipe-column {
+            flex: 1;
+            border-left: 1px solid #e0e0e0;
+            padding-left: 20px;
+        }
+        
+        .challenge-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .counter-container {
+            position: relative;
+            width: calc(100% + 10px);
+            height: 500px;
+            background: linear-gradient(180deg, #f5f5f5 0%, #e0e0e0 100%);
+            border: 3px solid #999;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .counter-surface {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 450px;
+            background: linear-gradient(135deg, #d4a574 0%, #b8926a 50%, #d4a574 100%);
+            border-top: 5px solid #8b6f47;
+        }
+        
+        .counter-edge {
+            position: absolute;
+            bottom: 445px;
+            width: 100%;
+            height: 10px;
+            background: linear-gradient(180deg, #8b6f47 0%, #6b5537 100%);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        .item {
+            position: absolute;
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+        
+        .item:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+        
+        .item.disabled {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .egg {
+            width: 60px;
+            height: 70px;
+            left: 50px;
+            bottom: 300px;
+        }
+        
+        .bowl {
+            width: 100px;
+            height: 80px;
+            left: 150px;
+            bottom: 300px;
+        }
+        
+        .salt {
+            width: 50px;
+            height: 80px;
+            left: 280px;
+            bottom: 300px;
+        }
+        
+        .pan {
+            width: 120px;
+            height: 100px;
+            left: 360px;
+            bottom: 280px;
+            z-index: 10;
+        }
+        
+        .stove {
+            width: 140px;
+            height: 120px;
+            left: 500px;
+            bottom: 270px;
+            z-index: 5;
+        }
+        
+        .stopwatch {
+            background: #f5f5f5;
+            border: 2px solid #4285f4;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .stopwatch-display {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 10px;
+        }
+        
+        .stopwatch-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .stopwatch-btn {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .stopwatch-btn:hover {
+            background: #3367d6;
+        }
+        
+        .stopwatch-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .recipe-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .recipe-step {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .recipe-step.completed {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .recipe-step.active {
+            background: #fff3e0;
+            border-left: 3px solid #ff9800;
+        }
+        
+        .step-check {
+            font-size: 16px;
+        }
+        
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .message.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .restart-btn {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .restart-btn:hover {
+            background: #3367d6;
+        }
+        
+        .fire-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle, rgba(255,69,0,0.9) 0%, rgba(255,140,0,0.7) 50%, rgba(255,215,0,0.5) 100%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 120px;
+            animation: fire 0.3s infinite alternate;
+            z-index: 1000;
+        }
+        
+        .fire-overlay.active {
+            display: flex;
+        }
+        
+        @keyframes fire {
+            0% { opacity: 0.8; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.05); }
+        }
+
+        .crack-indicator {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .crack {
+            stroke: #4a3020;
+            stroke-width: 2;
+            fill: none;
+            opacity: 0;
+        }
+
+        .crack.visible {
+            opacity: 1;
+        }
+
+        /* ── Success Overlay (reCAPTCHA style) ── */
+        .success-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .success-overlay.active {
+            display: flex;
+        }
+
+        .success-box {
+            background: white;
+            border-radius: 8px;
+            width: 380px;
+            max-width: 90%;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        .success-header {
+            background: #4285f4;
+            color: white;
+            padding: 16px 20px;
+            font-size: 20px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .success-body {
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .checkmark-circle {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .checkmark-circle-bg {
+            stroke: #34a853;
+            stroke-width: 2;
+        }
+
+        .checkmark-check {
+            stroke: #34a853;
+            stroke-width: 5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: checkmark-draw 0.6s ease-in-out forwards 0.4s;
+        }
+
+        @keyframes checkmark-draw {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .success-body p {
+            font-size: 22px;
+            color: #202124;
+            margin: 0;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+    <div class="recaptcha-container">
+        <div class="recaptcha-header">
+            <div class="recaptcha-text">ReReReCaptcha</div>
+        </div>
+        
+        <div class="recaptcha-body">
+            <div class="challenge-column">
+                <div class="challenge-title">Cook eggs by dragging ingredients on the counter</div>
+                <div class="counter-container" id="counterContainer">
+                    <div class="counter-edge"></div>
+                    <div class="counter-surface"></div>
+                    
+                    <!-- Egg SVG -->
+                    <div class="item egg" id="egg" data-item="egg">
+                        <svg viewBox="0 0 60 70" xmlns="http://www.w3.org/2000/svg">
+                            <ellipse cx="30" cy="40" rx="25" ry="32" fill="#f5f5dc" stroke="#ddd" stroke-width="2"/>
+                            <ellipse cx="30" cy="40" rx="20" ry="27" fill="#fffef0"/>
+                            <g class="crack-indicator">
+                                <path class="crack" id="crack1" d="M 30 10 L 28 25 L 32 35 L 30 45"/>
+                                <path class="crack" id="crack2" d="M 30 10 L 35 20 L 33 30"/>
+                                <path class="crack" id="crack3" d="M 30 10 L 25 22 L 27 32"/>
+                            </g>
+                        </svg>
+                    </div>
+                    
+                    <!-- Bowl SVG -->
+                    <div class="item bowl" id="bowl" data-item="bowl">
+                        <svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+                            <ellipse cx="50" cy="30" rx="45" ry="12" fill="#e8e8e8" stroke="#999" stroke-width="2"/>
+                            <path d="M 5 30 Q 5 70 50 75 Q 95 70 95 30" fill="#f5f5f5" stroke="#999" stroke-width="2"/>
+                            <ellipse cx="50" cy="30" rx="43" ry="10" fill="#fff"/>
+                        </svg>
+                    </div>
+                    
+                    <!-- Salt SVG -->
+                    <div class="item salt" id="salt" data-item="salt">
+                        <svg viewBox="0 0 50 80" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="10" y="25" width="30" height="50" rx="3" fill="#e0e0e0" stroke="#999" stroke-width="1.5"/>
+                            <rect x="10" y="25" width="30" height="35" fill="#fff"/>
+                            <rect x="15" y="10" width="20" height="20" rx="2" fill="#c00" stroke="#900" stroke-width="1.5"/>
+                            <circle cx="20" cy="45" r="1.5" fill="#fff"/>
+                            <circle cx="27" cy="48" r="1.5" fill="#fff"/>
+                            <circle cx="23" cy="52" r="1.5" fill="#fff"/>
+                            <circle cx="30" cy="55" r="1.5" fill="#fff"/>
+                            <circle cx="18" cy="58" r="1.5" fill="#fff"/>
+                        </svg>
+                    </div>
+                    
+                    <!-- Pan SVG -->
+                    <div class="item pan" id="pan" data-item="pan">
+                        <svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="85" y="45" width="30" height="8" rx="2" fill="#333"/>
+                            <ellipse cx="50" cy="60" rx="45" ry="35" fill="#2a2a2a" stroke="#1a1a1a" stroke-width="2"/>
+                            <ellipse cx="50" cy="55" rx="42" ry="32" fill="#3a3a3a"/>
+                            <ellipse cx="50" cy="50" rx="40" ry="8" fill="#4a4a4a"/>
+                        </svg>
+                    </div>
+                    
+                    <!-- Stove SVG -->
+                    <div class="item stove" id="stove" data-item="stove">
+                        <svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="10" y="20" width="120" height="90" rx="5" fill="#e8e8e8" stroke="#999" stroke-width="2"/>
+                            <rect x="15" y="25" width="110" height="80" rx="3" fill="#2a2a2a"/>
+                            <circle cx="70" cy="65" r="30" fill="#1a1a1a" stroke="#000" stroke-width="2"/>
+                            <circle cx="70" cy="65" r="25" fill="none" stroke="#444" stroke-width="2"/>
+                            <circle cx="70" cy="65" r="20" fill="none" stroke="#444" stroke-width="1.5"/>
+                            <g id="flame" style="display: none;">
+                                <ellipse cx="70" cy="60" rx="15" ry="20" fill="#ff6b00" opacity="0.8"/>
+                                <ellipse cx="70" cy="58" rx="10" ry="15" fill="#ffa500" opacity="0.9"/>
+                                <ellipse cx="70" cy="56" rx="6" ry="10" fill="#ffff00" opacity="0.7"/>
+                            </g>
+                            <rect x="20" y="5" width="15" height="12" rx="3" fill="#c00" stroke="#900" stroke-width="1" id="stoveButton"/>
+                            <text x="27.5" y="13" fill="white" font-size="8" font-weight="bold" text-anchor="middle">OFF</text>
+                        </svg>
+                    </div>
+                    
+                    <div class="fire-overlay" id="fireOverlay">🔥</div>
+                </div>
+                <div id="message"></div>
+            </div>
+            
+            <div class="recipe-column">
+                <div class="stopwatch">
+                    <div class="stopwatch-display" id="stopwatchDisplay">00.0</div>
+                    <div class="stopwatch-buttons">
+                        <button class="stopwatch-btn" id="startBtn" disabled>Start</button>
+                        <button class="stopwatch-btn" id="stopBtn" disabled>Stop</button>
+                    </div>
+                </div>
+                
+                <div class="recipe-title">Recipe Steps</div>
+                <div id="recipeSteps">
+                    <div class="recipe-step active" data-step="0">
+                        <span class="step-check">⚪</span>
+                        <span>Turn on stove</span>
+                    </div>
+                    <div class="recipe-step" data-step="1">
+                        <span class="step-check">⚪</span>
+                        <span>Drag egg to bowl</span>
+                    </div>
+                    <div class="recipe-step" data-step="2">
+                        <span class="step-check">⚪</span>
+                        <span>Crack egg (click 3 times)</span>
+                    </div>
+                    <div class="recipe-step" data-step="3">
+                        <span class="step-check">⚪</span>
+                        <span>Add salt to bowl</span>
+                    </div>
+                    <div class="recipe-step" data-step="4">
+                        <span class="step-check">⚪</span>
+                        <span>Put bowl on pan</span>
+                    </div>
+                    <div class="recipe-step" data-step="5">
+                        <span class="step-check">⚪</span>
+                        <span>Cook for 10-15 seconds</span>
+                    </div>
+                    <div class="recipe-step" data-step="6">
+                        <span class="step-check">⚪</span>
+                        <span>Remove pan (within 10-15s)</span>
+                    </div>
+                    <div class="recipe-step" data-step="7">
+                        <span class="step-check">⚪</span>
+                        <span>Turn off stove (within 5s)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Overlay -->
+    <div class="success-overlay" id="successOverlay">
+        <div class="success-box">
+            <div class="success-header">
+                Success!
+            </div>
+            <div class="success-body">
+                <div class="checkmark-circle">
+                    <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                        <circle class="checkmark-circle-bg" cx="26" cy="26" r="25" fill="none"/>
+                        <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                    </svg>
+                </div>
+                <p>You are human!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        let stopwatchRunning = false;
+        let stopwatchTime = 0;
+        let stopwatchInterval = null;
+        let cookStartTime = 0;
+        let turnOffDeadline = 0;
+        let turnOffInterval = null;
+        let eggCracked = false;
+        let stoveOn = false;
+        let eggClicks = 0;
+        let eggInBowl = false;
+        let panOnStove = false;
+        
+        const messageDiv = document.getElementById('message');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const stopwatchDisplay = document.getElementById('stopwatchDisplay');
+        const fireOverlay = document.getElementById('fireOverlay');
+        const successOverlay = document.getElementById('successOverlay');
+        
+        const egg = document.getElementById('egg');
+        const bowl = document.getElementById('bowl');
+        const salt = document.getElementById('salt');
+        const pan = document.getElementById('pan');
+        const stove = document.getElementById('stove');
+        const flame = document.getElementById('flame');
+        const stoveButton = document.getElementById('stoveButton');
+        
+        let draggedItem = null;
+        let offsetX = 0;
+        let offsetY = 0;
+        
+        // Drag functionality
+        [egg, bowl, salt, pan].forEach(item => {
+            item.addEventListener('mousedown', startDrag);
+        });
+        
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', endDrag);
+        
+        // Egg cracking
+        egg.addEventListener('click', crackEgg);
+        bowl.addEventListener('click', function(e) {
+            if (eggInBowl && !eggCracked && currentStep === 2) {
+                crackEgg();
+            }
+        });
+        
+        // Stove button
+        stoveButton.parentElement.addEventListener('click', toggleStove);
+        
+        function startDrag(e) {
+            const item = e.target.closest('.item');
+            if (item.classList.contains('disabled')) return;
+            
+            draggedItem = item;
+            const rect = draggedItem.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+            draggedItem.style.zIndex = 1000;
+        }
+        
+        function drag(e) {
+            if (!draggedItem) return;
+            const container = document.getElementById('counterContainer');
+            const containerRect = container.getBoundingClientRect();
+            
+            let x = e.clientX - containerRect.left - offsetX;
+            let y = e.clientY - containerRect.top - offsetY;
+            
+            x = Math.max(0, Math.min(x, containerRect.width - draggedItem.offsetWidth));
+            y = Math.max(0, Math.min(y, containerRect.height - draggedItem.offsetHeight));
+            
+            draggedItem.style.left = x + 'px';
+            draggedItem.style.bottom = 'auto';
+            draggedItem.style.top = y + 'px';
+        }
+        
+        function endDrag(e) {
+            if (!draggedItem) return;
+            
+            checkCollisions(draggedItem);
+            
+            draggedItem.style.zIndex = '';
+            draggedItem = null;
+        }
+        
+        function checkCollisions(item) {
+            const itemRect = item.getBoundingClientRect();
+            const bowlRect = bowl.getBoundingClientRect();
+            const panRect = pan.getBoundingClientRect();
+            const stoveRect = stove.getBoundingClientRect();
+            
+            // Step 1: Drag egg to bowl
+            if (isColliding(itemRect, bowlRect) && item === egg && currentStep === 1) {
+                completeStep(1);
+                currentStep++;
+                activateStep(2);
+                eggInBowl = true;
+                showMessage('Now click the egg 3 times to crack it!', 'warning');
+            }
+            // Step 3: Add salt to bowl
+            else if (isColliding(itemRect, bowlRect) && item === salt && currentStep === 3 && eggCracked) {
+                completeStep(3);
+                currentStep++;
+                activateStep(4);
+                salt.classList.add('disabled');
+            }
+            // Step 4: Put bowl on pan
+            else if (isColliding(itemRect, panRect) && item === bowl && currentStep === 4) {
+                completeStep(4);
+                currentStep++;
+                activateStep(5);
+                startBtn.disabled = false;
+                showMessage('Now start the stopwatch and cook!', 'warning');
+                bowl.classList.add('disabled');
+            }
+            // Step 6: Remove pan from stove
+            else if (item === pan && currentStep === 6 && panOnStove) {
+                if (!isColliding(itemRect, stoveRect)) {
+                    checkPanRemoval();
+                }
+            }
+        }
+        
+        function isColliding(rect1, rect2) {
+            return !(rect1.right < rect2.left || 
+                     rect1.left > rect2.right || 
+                     rect1.bottom < rect2.top || 
+                     rect1.top > rect2.bottom);
+        }
+        
+        function crackEgg() {
+            if (currentStep !== 2 || eggCracked || !eggInBowl) return;
+            
+            eggClicks++;
+            
+            if (eggClicks === 1) {
+                document.getElementById('crack1').classList.add('visible');
+            } else if (eggClicks === 2) {
+                document.getElementById('crack2').classList.add('visible');
+            } else if (eggClicks >= 3) {
+                document.getElementById('crack3').classList.add('visible');
+                eggCracked = true;
+                completeStep(2);
+                currentStep++;
+                activateStep(3);
+                egg.classList.add('disabled');
+                showMessage('Egg cracked! Now add salt to the bowl.', 'warning');
+            }
+        }
+        
+        function toggleStove() {
+            if (currentStep === 0 && !stoveOn) {
+                stoveOn = true;
+                flame.style.display = 'block';
+                stoveButton.nextElementSibling.textContent = 'ON';
+                completeStep(0);
+                currentStep++;
+                activateStep(1);
+                showMessage('Stove is on! Now drag the egg to the bowl.', 'warning');
+            } else if (currentStep === 7 && stoveOn) {
+                checkTurnOff();
+            }
+        }
+        
+        function completeStep(step) {
+            const stepEl = document.querySelector(`[data-step="${step}"]`);
+            stepEl.classList.remove('active');
+            stepEl.classList.add('completed');
+            stepEl.querySelector('.step-check').textContent = '✅';
+        }
+        
+        function activateStep(step) {
+            const stepEl = document.querySelector(`[data-step="${step}"]`);
+            stepEl.classList.add('active');
+        }
+        
+        startBtn.addEventListener('click', startStopwatch);
+        stopBtn.addEventListener('click', stopStopwatch);
+        
+        function startStopwatch() {
+            if (currentStep !== 5) return;
+            
+            stopwatchRunning = true;
+            stopwatchTime = 0;
+            cookStartTime = Date.now();
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            panOnStove = true;
+            
+            stopwatchInterval = setInterval(() => {
+                stopwatchTime = (Date.now() - cookStartTime) / 1000;
+                stopwatchDisplay.textContent = stopwatchTime.toFixed(1);
+            }, 100);
+        }
+        
+        function stopStopwatch() {
+            if (!stopwatchRunning) return;
+            
+            clearInterval(stopwatchInterval);
+            stopwatchRunning = false;
+            stopBtn.disabled = true;
+            
+            const cookTime = stopwatchTime;
+            
+            if (cookTime >= 10 && cookTime <= 15) {
+                completeStep(5);
+                currentStep++;
+                activateStep(6);
+                
+                turnOffDeadline = Date.now() + 5000;
+                showMessage('Quick! Drag the pan off the stove, then turn off the stove within 5 seconds!', 'warning');
+                
+                turnOffInterval = setInterval(() => {
+                    const remaining = turnOffDeadline - Date.now();
+                    if (remaining <= 0) {
+                        clearInterval(turnOffInterval);
+                        fail('Fire! You didn\'t remove the pan and turn off the stove in time!', true);
+                    }
+                }, 100);
+            } else {
+                fail(`Cooking time was ${cookTime.toFixed(1)}s. Must be between 10-15 seconds!`);
+            }
+        }
+        
+        function checkPanRemoval() {
+            if (currentStep !== 6) return;
+            
+            completeStep(6);
+            currentStep++;
+            activateStep(7);
+            panOnStove = false;
+            showMessage('Pan removed! Now click the stove button to turn it off!', 'warning');
+        }
+        
+        function checkTurnOff() {
+            if (turnOffInterval) {
+                clearInterval(turnOffInterval);
+            }
+            
+            const timeTaken = (Date.now() - (turnOffDeadline - 5000)) / 1000;
+            
+            if (timeTaken <= 5) {
+                stoveOn = false;
+                flame.style.display = 'none';
+                stoveButton.nextElementSibling.textContent = 'OFF';
+                completeStep(7);
+                
+                // Show reCAPTCHA success overlay
+                messageDiv.style.display = 'none';
+                successOverlay.classList.add('active');
+                
+                // Optional small confirmation message (can be removed)
+                // showMessage('Challenge completed! ✓ You are human!', 'success');
+            } else {
+                fail('Fire! You didn\'t turn off the stove in time!', true);
+            }
+        }
+        
+        function fail(msg, showFire = false) {
+            if (stopwatchInterval) clearInterval(stopwatchInterval);
+            if (turnOffInterval) clearInterval(turnOffInterval);
+            
+            if (showFire) {
+                fireOverlay.classList.add('active');
+            }
+            
+            showMessage(msg + ' <br><button class="restart-btn" onclick="restart()">Try Again</button>', 'error');
+        }
+        
+        function showMessage(msg, type) {
+            messageDiv.innerHTML = msg;
+            messageDiv.className = 'message ' + type;
+        }
+        
+        function restart() {
+            location.reload();
+        }
+
+        // Optional: Click overlay to dismiss (uncomment if desired)
+        // successOverlay.addEventListener('click', () => {
+        //     successOverlay.classList.remove('active');
+        //     // restart(); // or leave it permanent
+        // });
+    </script>
+</body>
+</html>
